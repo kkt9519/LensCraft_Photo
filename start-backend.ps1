@@ -51,6 +51,9 @@ if (-not $env:JWT_SECRET) {
     $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
 }
 
+if (-not $env:SPRING_PROFILES_ACTIVE) {
+    $env:SPRING_PROFILES_ACTIVE = "local"
+}
 if (-not $env:SEED_ADMIN_PASSWORD) { $env:SEED_ADMIN_PASSWORD = "AdminPassword123!" }
 if (-not $env:SEED_USER_PASSWORD)  { $env:SEED_USER_PASSWORD  = "UserPassword123!" }
 

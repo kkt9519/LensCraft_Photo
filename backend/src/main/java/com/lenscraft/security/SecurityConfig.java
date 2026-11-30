@@ -42,7 +42,7 @@ public class SecurityConfig {
             CustomUserDetailsService userDetailsService,
             RestAuthenticationEntryPoint authenticationEntryPoint,
             RestAccessDeniedHandler accessDeniedHandler,
-            @Value("${app.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174}") String allowedOrigins
+            @Value("${app.cors.allowed-origins:}") String allowedOrigins
     ) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.userDetailsService = userDetailsService;
@@ -119,6 +119,9 @@ public class SecurityConfig {
             .filter(s -> !s.isEmpty())
             .forEach(origins::add);
 
+        addVercelOrigin(origins, System.getenv("VERCEL_PROJECT_PRODUCTION_URL"));
+        addVercelOrigin(origins, System.getenv("VERCEL_URL"));
+
         config.setAllowedOrigins(List.copyOf(origins));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin"));
@@ -129,5 +132,15 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
+    }
+
+    private void addVercelOrigin(Set<String> origins, String host) {
+        if (host == null || host.isBlank()) {
+            return;
+        }
+        String trimmed = host.trim();
+        origins.add(trimmed.startsWith("http://") || trimmed.startsWith("https://")
+            ? trimmed
+            : "https://" + trimmed);
     }
 }

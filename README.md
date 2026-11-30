@@ -188,6 +188,32 @@ Import [`postman/LensCraft_API.postman_collection.json`](postman/LensCraft_API.p
 
 ---
 
+## Deploying to Vercel (Single Project via Vercel Services)
+
+The repository is configured for **Vercel Services** using [`vercel.json`](vercel.json) and [`backend/Dockerfile`](backend/Dockerfile):
+
+- **`frontend` service**: React + Vite static SPA built from `frontend/` with SPA catch-all rewrites (`/(.*) -> /index.html`).
+- **`backend` service**: Java 21 Spring Boot 3.3.4 container built from `backend/Dockerfile`, binding dynamically to Vercel's injected `PORT` (default `80`) and reading `X-Forwarded-*` reverse-proxy headers.
+- **Routing**: `/api/(.*)` routes to the Spring Boot `backend` container; all other routes serve the React `frontend`.
+
+### Deployment Steps
+
+1. **Provision an external MySQL 8 database** (e.g., Aiven for MySQL, AWS RDS, DigitalOcean Managed MySQL, Railway MySQL, or TiDB Cloud) and create `lenscraft_db` (or run [`database/schema.sql`](database/schema.sql)).
+2. **Push your code to GitHub** (`github.com/kkt9519/LensCraft_Photo`).
+3. **Import the repository in Vercel** (`https://vercel.com/new`), keeping the **Root Directory** at the repository root (`.`) so Vercel reads [`vercel.json`](vercel.json).
+4. **Configure Environment Variables** in Vercel Project Settings (see [`.env.vercel.example`](.env.vercel.example)):
+   - `DB_URL` (e.g., `jdbc:mysql://<host>:<port>/lenscraft_db?sslMode=REQUIRED&serverTimezone=UTC`)
+   - `DB_USERNAME`
+   - `DB_PASSWORD`
+   - `JWT_SECRET` (strong random 32+ byte secret)
+   - `COOKIE_SECURE=true`
+   - `CORS_ALLOWED_ORIGINS=https://your-project.vercel.app` (Vercel's `VERCEL_URL` / `VERCEL_PROJECT_PRODUCTION_URL` are also recognized automatically)
+   - `FILE_UPLOAD_DIR=/tmp/lenscraft-uploads`
+   - `SEED_ENABLED=true`, `SEED_ADMIN_PASSWORD`, `SEED_USER_PASSWORD` (for first boot)
+5. **Deploy & Verify**: Trigger a deployment in Vercel, then test `/api/health`, `/register`, `/login`, `/api/auth/me`, and `/dashboard`. Note that `/tmp/lenscraft-uploads` inside container instances is ephemeral—for permanent user photo persistence in production, configure cloud object storage (S3/R2/GCS).
+
+---
+
 ## Future Improvements
 
 - Cloud object storage adapter (S3 / MinIO / GCS) behind `FileStorageUtil`.
